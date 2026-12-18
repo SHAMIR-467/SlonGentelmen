@@ -1,97 +1,141 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowUpRight, ArrowDown, Star, Clock3, MapPin, ShieldCheck, Quote } from 'lucide-react'
-import TopBar from './components/TopBar'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUpRight, Menu, X } from 'lucide-react'
 import BookingModal from './components/BookingModal'
-import ThreeAccent from './components/ThreeAccent'
-import Reveal from './components/Reveal'
-import SectionHeading from './components/SectionHeading'
-import Footer from './components/Footer'
-import { services, barbers, gallery } from './data/siteData'
+import './styles.css'
+
+const walkFilm = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261216_084447_3bbaa061-ffaa-47af-b573-8e48391b3571.mp4'
+const chairFilm = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261216_084449_c9b2a33a-5a71-44e2-b94c-ac8a12eb23c4.mp4'
+const streetImage = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261216_083718_c8524a81-d2b0-4a54-85db-53b3a2b15cec.png&w=1344&q=85'
+const storyImage = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261216_071326_00ec99b9-b53f-4f94-a50b-c5d0f9f9551e.png&w=1120&q=85'
+const portraits = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261216_071314_2a52c290-db5f-4d07-8388-a64048ba0516.png&w=896&q=85'
+const offers = [
+  ['01', 'The signature cut', 'A considered cut, tailored to you and finished with a hot towel.', '$45', 'Hair'],
+  ['02', 'Skin fade', 'A clean blend, precise detailing and a finish that holds its shape.', '$30', 'Hair'],
+  ['03', 'Beard trim', 'Thoughtful shaping, a warm towel and a close, comfortable finish.', '$20', 'Beard'],
+  ['04', 'Hot towel shave', 'A classic straight-razor shave, unhurried and done properly.', '$25', 'Shave'],
+]
+const priceSets = [
+  { title: 'THE DAILY', names: ['Haircut', 'Skin fade', 'Beard trim', 'Hot towel shave', 'Haircut + beard'], prices: [45, 30, 20, 25, 15], total: 135 },
+  { title: 'THE STANDARD', names: ['Haircut', 'Skin fade', 'Beard trim', 'Hot towel shave', 'Haircut + beard'], prices: [50, 35, 20, 25, 15], total: 145 },
+  { title: 'THE FULL RITUAL', names: ['Haircut', 'Skin fade', 'Beard trim', 'Hot towel shave', 'Haircut + beard'], prices: [55, 40, 25, 30, 15], total: 165 },
+]
 
 function App() {
   const [bookingOpen, setBookingOpen] = useState(false)
-  const [activeCategory, setActiveCategory] = useState('All')
-  const categories = ['All', 'Hair', 'Beard', 'Skin', 'Packages']
-  const filteredServices = activeCategory === 'All' ? services : services.filter(s => s.category === activeCategory)
-  return (
-    <div className="site-shell">
-      <div className="announcement"><span>THE ART OF LOOKING WELL</span><span>NOW TAKING APPOINTMENTS <i>·</i> NEW YORK</span></div>
-      <TopBar onBook={() => setBookingOpen(true)}/>
-      <main>
-        <section className="hero" id="home">
-          <div className="hero-image"/>
-          <div className="hero-shade"/>
-          <div className="hero-content">
-            <Reveal><span className="eyebrow eyebrow-light">A MODERN BARBERSHOP · EST. 2014</span></Reveal>
-            <Reveal delay={.08}><h1>Make time<br/>for <em>yourself.</em></h1></Reveal>
-            <Reveal delay={.16}><p>Considered grooming for the modern gentleman. Thoughtful service, exceptional craft, and a little time well spent.</p></Reveal>
-            <Reveal delay={.24}><div className="hero-actions"><button className="button button-gold" onClick={() => setBookingOpen(true)}>Book an appointment <ArrowUpRight size={16}/></button><a className="text-link text-link-light" href="#services">Explore services <ArrowDown size={15}/></a></div></Reveal>
-          </div>
-          <div className="hero-side-note">CRAFTED WITH INTENTION <span>01 / 04</span></div>
-          <ThreeAccent/>
-          <div className="hero-bottom"><span>SCROLL TO DISCOVER</span><span>01 — 04</span></div>
-        </section>
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [lightNav, setLightNav] = useState(false)
+  const heroTrack = useRef(null)
+  const walkVideo = useRef(null)
+  const chairVideo = useRef(null)
+  const priceRefs = useRef([])
+  const [prints, setPrints] = useState([0, 0, 0])
 
-        <section className="intro section-pad">
-          <Reveal><div className="intro-kicker"><span className="eyebrow">THE ATELIER STANDARD</span><span className="small-rule"/></div></Reveal>
-          <Reveal delay={.08}><h2>More than a haircut.<br/><em>A better kind of ritual.</em></h2></Reveal>
-          <Reveal delay={.15}><p>We believe the details make the difference. From the first consultation to the final brush, every visit is shaped around you, your style, and how you want to feel when you leave.</p></Reveal>
-          <Reveal delay={.2}><a href="#story" className="text-link">Discover our approach <ArrowUpRight size={15}/></a></Reveal>
-        </section>
+  useEffect(() => {
+    history.scrollRestoration = 'manual'
+    window.scrollTo(0, 0)
+    let raf = 0
+    const update = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const vh = window.innerHeight
+        const track = heroTrack.current
+        if (track) {
+          const rect = track.getBoundingClientRect()
+          const distance = Math.max(1, track.offsetHeight - vh)
+          const p = Math.min(1, Math.max(0, -rect.top / distance))
+          setProgress(p)
+          const v = walkVideo.current
+          if (v?.duration && Number.isFinite(v.duration)) {
+            const walkP = Math.min(1, p / .76)
+            if (Math.abs(v.currentTime - walkP * v.duration) > .08) v.currentTime = walkP * v.duration
+          }
+          const idle = chairVideo.current
+          const showIdle = p > .75
+          if (idle) {
+            idle.style.opacity = showIdle ? String(Math.min(1, (p - .75) * 14)) : '0'
+            if (showIdle && idle.paused) idle.play().catch(() => {})
+            if (!showIdle && !idle.paused) idle.pause()
+          }
+        }
+        const sheet = document.querySelector('.editorial-sheet')
+        if (sheet) setLightNav(sheet.getBoundingClientRect().top < 66)
+        setPrints(priceRefs.current.map(el => {
+          if (!el) return 0
+          const r = el.getBoundingClientRect()
+          return Math.max(0, Math.min(1, (vh * .92 - r.top) / (vh * .55)))
+        }))
+      })
+    }
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    update()
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', update); window.removeEventListener('resize', update) }
+  }, [])
 
-        <section className="services-section section-pad" id="services">
-          <div className="section-topline"><SectionHeading eyebrow="THE MENU" title="A service for every side of you." copy="The essentials, elevated. Find your ritual and leave the rest to us."/></div>
-          <div className="service-filters">{categories.map(c => <button key={c} className={activeCategory === c ? 'active' : ''} onClick={() => setActiveCategory(c)}>{c}</button>)}</div>
-          <div className="service-grid">
-            {filteredServices.map((s, i) => <Reveal key={s.id} delay={i * .06}><article className="service-card">
-              <div className="service-image-wrap"><img src={s.image} alt={s.name} loading="lazy"/><span className="service-number">0{i + 1}</span><button aria-label={`Book ${s.name}`} onClick={() => setBookingOpen(true)} className="round-arrow"><ArrowUpRight/></button></div>
-              <div className="service-meta"><span>{s.category} / {s.duration}</span><b>${s.price}</b></div>
-              <h3>{s.name}</h3><p>{s.description}</p><button className="service-book" onClick={() => setBookingOpen(true)}>Book this service <ArrowUpRight size={14}/></button>
-            </article></Reveal>)}
-          </div>
-          <div className="service-bottom"><span>NOT SURE WHAT TO BOOK?</span><button className="text-link" onClick={() => setBookingOpen(true)}>Let us help you choose <ArrowUpRight size={15}/></button></div>
-        </section>
+  useEffect(() => {
+    document.body.classList.toggle('menu-active', menuOpen)
+    return () => document.body.classList.remove('menu-active')
+  }, [menuOpen])
 
-        <section className="story-section" id="story">
-          <div className="story-photo"><img src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1500&q=90" alt="Warm, considered barbershop interior" loading="lazy"/><span className="photo-caption">A PLACE TO RESET · EST. 2014</span></div>
-          <div className="story-copy"><Reveal><span className="eyebrow">OUR PHILOSOPHY</span><h2>Good work.<br/><em>Good people.</em><br/>Good energy.</h2><p>Atelier was built on a simple idea: a barbershop should feel like your place. A familiar chair, a thoughtful conversation, and people who care about getting the details right.</p><p>We pair traditional barbering with a modern approach to personal style, without the fuss.</p><a href="#team" className="text-link">Meet the team <ArrowUpRight size={15}/></a></Reveal></div>
-        </section>
+  const book = () => { setMenuOpen(false); setBookingOpen(true) }
+  const jump = (id, price = false) => {
+    setMenuOpen(false)
+    if (price) window.setTimeout(() => priceRefs.current[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
+    else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+  }
 
-        <section className="benefits section-pad">
-          <Reveal><SectionHeading eyebrow="THE EXPERIENCE" title="The details are the difference." copy="A considered experience from the moment you walk in."/></Reveal>
-          <div className="benefit-grid">
-            {[{icon:<ScissorsIcon/>,title:'Craft over shortcuts',copy:'Experienced barbers who take the time to get it right.'},{icon:<Clock3/>,title:'Your time matters',copy:'Thoughtful appointments, clear timings and no rush.'},{icon:<ShieldCheck/>,title:'The good stuff',copy:'Quality tools and considered products, chosen with care.'},{icon:<MapPin/>,title:'At your convenience',copy:'Visit the studio or book our at-home grooming service.'}].map((b,i)=><Reveal key={b.title} delay={i*.06}><div className="benefit-item"><div className="benefit-icon">{b.icon}</div><h3>{b.title}</h3><p>{b.copy}</p></div></Reveal>)}
-          </div>
-        </section>
-
-        <section className="home-service">
-          <div className="home-service-image"><img src="https://images.unsplash.com/photo-1593702295094-aea8c9c3cfd9?auto=format&fit=crop&w=1400&q=85" alt="Barber preparing grooming tools" loading="lazy"/></div>
-          <div className="home-service-copy"><Reveal><span className="eyebrow eyebrow-light">ATELIER, WHEREVER YOU ARE</span><h2>Your place.<br/><em>Our craft.</em></h2><p>Prefer to stay in? Our at-home service brings the Atelier experience to your door. Choose your service, pick a time, and tell us where to meet you.</p><button className="button button-gold" onClick={() => setBookingOpen(true)}>Book at-home service <ArrowUpRight size={16}/></button><span className="home-note">AVAILABLE IN SELECT AREAS · TRAVEL FEE MAY APPLY</span></Reveal></div>
-        </section>
-
-        <section className="team-section section-pad" id="team">
-          <SectionHeading eyebrow="THE HANDS BEHIND THE CRAFT" title="Good people. Great hands." copy="Meet the people who make every visit feel personal."/>
-          <div className="team-grid">{barbers.map((b,i)=><Reveal key={b.name} delay={i*.08}><article className="barber-card"><div className="barber-photo"><img src={b.image} alt={b.name} loading="lazy"/><span>0{i+1}</span></div><div className="barber-info"><div><h3>{b.name}</h3><p>{b.role}</p></div><span>{b.years}</span></div></article></Reveal>)}</div>
-        </section>
-
-        <section className="gallery-section section-pad" id="gallery">
-          <div className="gallery-heading"><SectionHeading eyebrow="THE ATELIER LOOK" title="A closer look." copy="A few moments, details and finishes from the studio."/></div>
-          <div className="gallery-grid">{gallery.map((img,i)=><Reveal key={img} delay={i*.06}><div className={`gallery-item gallery-item-${i+1}`}><img src={img} alt={`Atelier grooming detail ${i+1}`} loading="lazy"/></div></Reveal>)}</div>
-        </section>
-
-        <section className="testimonial-section">
-          <Reveal><span className="eyebrow eyebrow-light">KIND WORDS</span><Quote className="quote-icon"/><h2>“The best hour of my week.<br/><em>Every single time.</em>”</h2><p>JAMES R. <span>·</span> ATELIER CLIENT</p><div className="stars"><Star/><Star/><Star/><Star/><Star/></div></Reveal>
-        </section>
-
-        <section className="booking-cta section-pad"><div><span className="eyebrow">YOUR CHAIR IS WAITING</span><h2>A little time,<br/><em>well spent.</em></h2></div><button className="button button-dark" onClick={() => setBookingOpen(true)}>Find your appointment <ArrowUpRight size={16}/></button></section>
-      </main>
-      <Footer onBook={() => setBookingOpen(true)}/>
-      <BookingModal open={bookingOpen} onClose={() => setBookingOpen(false)}/>
+  return <div className="site-shell atelier-walk">
+    <div className="announcement"><span>THE ART OF LOOKING WELL</span><span>NOW TAKING APPOINTMENTS <i>·</i> NEW YORK</span></div>
+    <header className={`header walk-nav ${lightNav ? 'nav-light' : ''}`}>
+      <div className="walk-nav-left">
+        <button className={`walk-menu-button ${menuOpen ? 'is-open' : ''}`} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span/><span/><span/></button>
+        <button className="walk-book-link" onClick={book}>BOOK NOW <ArrowUpRight size={15}/></button>
+      </div>
+      <a className="walk-wordmark" href="#home" aria-label="Salon Gentlemen home">SALON GENTLEMEN</a>
+    </header>
+    <div className={`walk-menu-overlay ${menuOpen ? 'menu-visible' : ''}`} aria-hidden={!menuOpen}>
+      <nav>{[['Our story', 'story'], ['Services', 'services'], ['Prices', 'prices']].map(([label, id], i) => <button style={{ '--item': i }} key={id} onClick={() => jump(id, id === 'prices')}>{label}<ArrowUpRight/></button>)}</nav>
+      <p>CONSIDERED GROOMING · NEW YORK</p>
     </div>
-  )
+    <main>
+      <section className="walk-track" id="home" ref={heroTrack}>
+        <div className="walk-stage">
+          <img className="walk-poster" src={streetImage} alt="Salon Gentlemen, warmly lit on a city street"/>
+          <video ref={walkVideo} className="walk-film" src={walkFilm} poster={streetImage} muted playsInline preload="metadata" aria-hidden="true"/>
+          <video ref={chairVideo} className="chair-film" src={chairFilm} muted playsInline loop preload="metadata" aria-hidden="true"/>
+          <div className="walk-vignette"/>
+          <div className="walk-cue" style={{ opacity: Math.max(0, 1 - progress / .06) }}><span>SCROLL TO STEP INSIDE</span><ArrowDown size={18}/></div>
+          <div className={`chair-payoff ${progress > .74 ? 'payoff-visible' : ''}`}>
+            <p>Your chair is ready.</p>
+            <div><button className="button button-gold" onClick={book}>Book now <ArrowUpRight size={15}/></button><button className="walk-ghost" onClick={() => jump('prices', true)}>See prices</button><button className="walk-ghost" onClick={() => jump('story')}>Our story</button></div>
+          </div>
+          <span className="walk-index">NEW YORK <i>·</i> EST. 2014</span>
+        </div>
+      </section>
+      <div className="editorial-sheet">
+        <section className="walk-story" id="story">
+          <div className="walk-story-copy"><span className="serif-kicker">Our story</span><h1>GOOD WORK.<br/>GOOD PEOPLE.<br/><em>GOOD ENERGY.</em></h1><p>Since 2014, Salon Gentlemen has been a home for classic barbering and considered grooming. Built on craft, community and modern tradition, we keep things simple: great service, properly done.</p><button className="button button-dark" onClick={book}>Book an appointment <ArrowUpRight size={15}/></button></div>
+          <div className="walk-story-image"><img src={storyImage} alt="A barber taking care with a straight razor" loading="lazy"/><span>A PLACE TO RESET · EST. 2014</span></div>
+        </section>
+        <section className="walk-services" id="services">
+          <div className="walk-section-heading"><span className="eyebrow">THE ATELIER STANDARD</span><h2>THE DETAILS<br/>MAKE THE DIFFERENCE.</h2><p>The essentials, elevated. Find your ritual and leave the rest to us.</p></div>
+          <div className="walk-service-grid">{offers.map((s, i) => <article className="walk-service-card" key={s[0]}><div className="walk-service-photo" style={{ backgroundImage: `url("${portraits}")`, backgroundPosition: `${i % 2 ? 100 : 0}% ${i > 1 ? 100 : 0}%` }}><span>{s[0]}</span></div><div className="walk-service-meta"><span>{s[4]} / 45 MIN</span><b>{s[3]}</b></div><h3>{s[1]}</h3><p>{s[2]}</p><button onClick={book}>Reserve this service <ArrowUpRight size={14}/></button></article>)}</div>
+        </section>
+        <section className="walk-prices" id="prices">
+          <div className="walk-price-heading"><div><span className="eyebrow">THE MENU</span><h2>OUR PRICE LIST.</h2></div><button className="button button-dark" onClick={book}>Book now <ArrowUpRight size={15}/></button></div>
+          <div className="walk-calculators">{priceSets.map((set, i) => <article className="walk-calc-wrap" key={set.title} ref={el => priceRefs.current[i] = el}>
+            <div className="walk-receipt" style={{ '--print': prints[i] || 0 }}><div className="receipt-brand">SALON GENTLEMEN<small>{set.title}</small></div><div className="receipt-rule"/>{set.names.map((name, n) => <div className="receipt-row" key={name}><span>{name}</span><b>${set.prices[n]}</b></div>)}<div className="receipt-rule"/><div className="receipt-row receipt-total"><span>TOTAL</span><b>${set.total}</b></div><small className="receipt-thanks">THANK YOU · SEE YOU SOON</small></div>
+            <div className="walk-calculator"><div className="calc-screen"><small>AMOUNT DUE</small><b>${Math.round(set.total * (prints[i] || 0))}.00</b></div><div className="calc-keys">{['7','8','9','C','4','5','6','+','1','2','3','='].map(k => <span key={k}>{k}</span>)}<b>TOTAL</b></div><div className="calc-slot"/></div>
+          </article>)}</div>
+          <p className="price-footnote">All prices in USD · A little more time, always well spent.</p>
+        </section>
+        <section className="walk-final"><span className="serif-kicker">Your time, well spent.</span><h2>YOUR CHAIR<br/>IS WAITING.</h2><button className="button button-gold" onClick={book}>Find your appointment <ArrowUpRight size={15}/></button></section>
+      </div>
+    </main>
+    <footer className="walk-footer"><span>SALON GENTLEMEN</span><span>CRAFTED WITH INTENTION · NEW YORK</span><button onClick={book}>BOOK AN APPOINTMENT <ArrowUpRight size={14}/></button></footer>
+    <BookingModal open={bookingOpen} onClose={() => setBookingOpen(false)}/>
+  </div>
 }
-
-function ScissorsIcon() { return <span className="scissors-symbol">✂</span> }
 
 export default App
